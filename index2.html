@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo App</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --bg: #181824;
+      --card: #25273c;
+      --text: #e4e5f1;
+      --muted: #777a92;
+      --border: #3a3c55;
+      --accent: linear-gradient(135deg, #5f60ff, #b347d9);
+    }
+
+    body.light {
+      --bg: #fafafa;
+      --card: #ffffff;
+      --text: #494c6b;
+      --muted: #9394a5;
+      --border: #e6e6ef;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .top-bg {
+      height: 260px;
+      background: linear-gradient(135deg, rgba(95,96,255,0.9), rgba(179,71,217,0.9)),
+        url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee');
+      background-size: cover;
+      background-position: center;
+      position: absolute;
+      width: 100%;
+      top: 0;
+      left: 0;
+      z-index: -1;
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      letter-spacing: 12px;
+      font-weight: 700;
+    }
+
+    .header button {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: white;
+    }
+
+    .inputBox {
+      display: flex;
+      align-items: center;
+      background: var(--card);
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      margin-right: 15px;
+    }
+
+    .inputBox input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      outline: none;
+      font-size: 16px;
+    }
+
+    .todoList {
+      background: var(--card);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .todoItem {
+      display: flex;
+      justify-content: space-between;
+      padding: 18px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+
+    .left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .check.completed {
+      background: var(--accent);
+      border: none;
+      color: white;
+      font-size: 12px;
+    }
+
+    .completed-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .todoItem button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      opacity: 0;
+      transition: 0.2s;
+    }
+
+    .todoItem:hover button {
+      opacity: 1;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+    }
+
+    .filters button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .filters .active {
+      color: #5f60ff;
+      font-weight: bold;
+    }
+
+    .drag-text {
+      text-align: center;
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bg"></div>
+
+  <div class="container">
+
+    <div class="header">
+      <h1>TODO</h1>
+      <button id="themeToggle">🌙</button>
+    </div>
+
+    <div class="inputBox">
+      <div class="circle"></div>
+      <input id="todoInput" placeholder="Create a new todo..." />
+    </div>
+
+    <div class="todoList" id="todoList"></div>
+
+    <div class="footer">
+      <span id="itemsLeft"></span>
+      <div class="filters">
+        <button onclick="setFilter('all')" id="f-all">All</button>
+        <button onclick="setFilter('active')" id="f-active">Active</button>
+        <button onclick="setFilter('completed')" id="f-completed">Completed</button>
+      </div>
+      <span onclick="clearCompleted()">Clear Completed</span>
+    </div>
+
+    <div class="drag-text">Drag and drop to reorder list</div>
+
+  </div>
+
+  <script>
+    let todos = [];
+    let filter = 'all';
+
+    const input = document.getElementById('todoInput');
+    const list = document.getElementById('todoList');
+    const itemsLeft = document.getElementById('itemsLeft');
+    const body = document.body;
+    const toggle = document.getElementById('themeToggle');
+
+    toggle.onclick = () => {
+      body.classList.toggle('light');
+      toggle.textContent = body.classList.contains('light') ? '☀️' : '🌙';
+    };
+
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addTodo();
+    });
+
+    function addTodo() {
+      if (!input.value.trim()) return;
+      todos.unshift({ id: Date.now(), text: input.value, completed: false });
+      input.value = '';
+      render();
+    }
+
+    function toggleTodo(id) {
+      todos = todos.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+      render();
+    }
+
+    function deleteTodo(id) {
+      todos = todos.filter(t => t.id !== id);
+      render();
+    }
+
+    function clearCompleted() {
+      todos = todos.filter(t => !t.completed);
+      render();
+    }
+
+    function setFilter(f) {
+      filter = f;
+      render();
+    }
+
+    function render() {
+      list.innerHTML = '';
+
+      let filtered = todos.filter(t => {
+        if (filter === 'active') return !t.completed;
+        if (filter === 'completed') return t.completed;
+        return true;
+      });
+
+      filtered.forEach(todo => {
+        const div = document.createElement('div');
+        div.className = 'todoItem';
+
+        div.innerHTML = `
+          <div class="left">
+            <div class="check ${todo.completed ? 'completed' : ''}">${todo.completed ? '✔' : ''}</div>
+            <span class="${todo.completed ? 'completed-text' : ''}">${todo.text}</span>
+          </div>
+          <button>✕</button>
+        `;
+
+        div.querySelector('.check').onclick = () => toggleTodo(todo.id);
+        div.querySelector('button').onclick = () => deleteTodo(todo.id);
+
+        list.appendChild(div);
+      });
+
+      itemsLeft.textContent = `${todos.filter(t => !t.completed).length} items left`;
+
+      document.querySelectorAll('.filters button').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`f-${filter}`).classList.add('active');
+    }
+  </script>
+</body>
+</html>
